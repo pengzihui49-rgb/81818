@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HKDSE 中文科 5** 自用版備考工作室</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: 'class' };
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen">
+  <!-- 頂部導覽列 -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 font-bold text-base sm:text-lg cursor-pointer" onclick="go('overview')">
+        <span>📜</span>
+        <span>HKDSE 中文科工作室</span>
+        <span class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">自用完全版</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="themeBtn" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-medium">🌙 深色</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="max-w-7xl mx-auto flex flex-col lg:flex-row">
+    <!-- 側欄選單 -->
+    <aside class="w-full lg:w-64 shrink-0 bg-white dark:bg-slate-900 border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800 p-3 space-y-1">
+      <button data-v="overview" class="nav w-full text-left px-3 py-2 rounded-xl text-sm">🏠 總覽與進度</button>
+      <button data-v="classics" class="nav w-full text-left px-3 py-2 rounded-xl text-sm">📖 12 篇指定文言範文</button>
+      <button data-v="trans" class="nav w-full text-left px-3 py-2 rounded-xl text-sm">📜 範文名句語譯與註釋</button>
+      <button data-v="writing" class="nav w-full text-left px-3 py-2 rounded-xl text-sm">✍️ 寫作與實用文錦囊</button>
+      <button data-v="tutor" class="nav w-full text-left px-3 py-2 rounded-xl text-sm">🤖 中文 AI 小助手</button>
+      <button data-v="grader" class="nav w-full text-left px-3 py-2 rounded-xl text-sm">🧑‍🏫 AI 作文改卷 (PDF/拍照)</button>
+      <button data-v="papers" class="nav w-full text-left px-3 py-2 rounded-xl text-sm">📚 Past Papers (2012–2026)</button>
+      <button data-v="mock" class="nav w-full text-left px-3 py-2 rounded-xl text-sm">⏱️ 文言實詞快測</button>
+    </aside>
+
+    <!-- 主內容區 -->
+    <main id="app" class="flex-1 p-4 sm:p-6 space-y-6"></main>
+  </div>
+
+  <!-- 提示訊息 -->
+  <div id="toast" class="fixed bottom-4 right-4 hidden px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm shadow-lg"></div>
+
+  <script>
+    // 12 篇指定文言範文重點資料
+    const CLASSICS_12 = [
+      { id:'c1', title:'論仁、論孝、論君子', author:'《論語》', theme:'儒家核心道德：仁愛、孝道（敬重父母）、君子修養。', keywords:'克己復禮、無違、成人之美、君子坦蕩蕩', tech:'語錄體、對偶、對比（君子 vs 小人）、反問' },
+      { id:'c2', title:'魚我所欲也', author:'《孟子》', theme:'捨生取義的道德抉擇，強調「義」重於生命，勿失「本心」。', keywords:'苟得、患、蹴爾而與之、萬鍾、本心', tech:'比喻說理（魚與熊掌）、舉例、對比、排比' },
+      { id:'c3', title:'逍遙遊（節錄）', author:'《莊子》', theme:'破除「有用」與「無用」的世俗標準，追求精神絕對自由。', keywords:'大瓠、落、蓬之心、無何有之鄉', tech:'寓言說理、誇張想像、對比（小知 vs 大知）' },
+      { id:'c4', title:'勸學（節錄）', author:'《荀子》', theme:'學習可以改變本性、累積知識並培養專一精神。', keywords:'青出於藍、跂而望、假輿馬、鍥而不捨', tech:'大量比喻論證、正反對比、層遞' },
+      { id:'c5', title:'廉頗藺相如列傳（節錄）', author:'司馬遷《史記》', theme:'讚揚藺相如智勇雙全、以國為重，以及廉頗知錯能改。', keywords:'完璧歸趙、澠池之會、負荊請罪、肉袒', tech:'對比襯托、細節描寫、語言與動作描寫' },
+      { id:'c6', title:'出師表', author:'諸葛亮', theme:'勸勉後主親賢臣遠小人，表達報恩與興復漢室之忠心。', keywords:'誠宜、開張聖聽、陟罰臧否、臨表涕零', tech:'情理兼備、古今對比、反复叮嚀、誠懇直率' },
+      { id:'c7', title:'師說', author:'韓愈', theme:'闡明從師問學的必要與擇師標準（道之所存，師之所存）。', keywords:'傳道受業解惑、惑而不從師、術業有專攻', tech:'對比論證（古之聖人 vs 今之眾人）、反問' },
+      { id:'c8', title:'始得西山宴遊記', author:'柳宗元', theme:'借描寫西山特立不群，抒發貶謫後物我兩忘、超然脫俗之情。', keywords:'僇人、恒惴慄、披草而坐、心凝形釋', tech:'先抑後揚、襯托、頂真、借景抒情' },
+      { id:'c9', title:'岳陽樓記', author:'范仲淹', theme:'提出「先天下之憂而憂，後天下之樂而樂」的古仁人抱負。', keywords:'遷客騷人、霪雨霏霏、春和景明、不以物喜', tech:'寫景抒情議論結合、陰晴對比、對偶' },
+      { id:'c10', title:'六國論', author:'蘇洵', theme:'借六國「弊在賂秦」而亡，諷諫北宋切勿向遼、西夏妥協納幣。', keywords:'弊在賂秦、暴霜露、薪不盡火不滅', tech:'開門見山、比喻、對比、借古諷今' },
+      { id:'c11', title:'唐詩三首', author:'王維／李白／杜甫', theme:'《山居秋暝》恬淡歸隱；《月下獨酌》孤獨豁達；《登樓》憂國傷時。', keywords:'空山新雨後、舉杯邀明月、萬方多難', tech:'動靜結合、以樂景寫哀情、擬人、用典' },
+      { id:'c12', title:'詞三首', author:'蘇軾／李清照／辛棄疾', theme:'《念奴嬌》豪放曠達；《聲聲慢》孤寂哀愁；《青玉案》尋覓知音。', keywords:'羽扇綸巾、尋尋覓覓、驀然回首', tech:'疊字、對比、借景抒情、用典、反襯' }
+    ];
+
+    // 寫作與實用文核心錦囊 (擴充至 18 則 5** 筆記)
+    const WRITING_TIPS = [
+      ['議論文立意', '切忌只停留在「好壞是非」表層，須進一步追問「背後的價值觀、代價與平衡」。'],
+      ['記敘抒情昇華', '以具體「物件／場景／對話」貫穿全文（首尾呼應），結尾由個人經歷推及生命感悟。'],
+      ['實用文格式必check', '演講辭：稱謂＋結尾祝福；書信：稱謂＋祝頌語＋署名＋日期；評論／建議書：標題＋引言＋分點＋結語。'],
+      ['審題三大陷阱', '留意題目中的限制詞（如「一次」、「最」、「除了……還」），避免寫成泛泛而談。'],
+      ['文言翻譯得分法', '「留、刪、補、換、調、貫」，務必補足省略的主語，並保留關鍵實詞本義。'],
+      ['閱讀理解 5** 句式', '「作者先透過＿＿（手法），描寫＿＿（內容），從而突出＿＿（特質／情感），使讀者＿＿。」'],
+      ['議論文「駁論」結構', '先指出對立觀點的表面合理性（「誠然……」），再揭示其盲點或極端之處（「然而……」），最後強化己方論點。'],
+      ['記敘文「五感描寫」', '避免只寫「很開心／很傷心」，改用視覺色彩、聽覺聲響、氣味與觸覺細節側寫人物心理。'],
+      ['人物刻畫「正側結合」', '正面描寫（肖像、語言、動作、心理）配合側面描寫（他人反應、環境烘托），人物會更立體。'],
+      ['議論文例子運用', '例子後必須有「扣題分析句」，切忌「舉例即結論」；善用古今中外對比例子可提升說服力。'],
+      ['實用文「語境意識」', '必須根據寄件人身份與收件人關係調整語氣：對師長謙恭有禮、對同學親切鼓舞、對公眾客觀理性。'],
+      ['綜合／實用文「整合拓展」', '先準確概括資料重點（整合），再針對對象的處境或需要提出具體理由、影響或執行細節（拓展）。'],
+      ['文言常見虛詞：之', '常見用法：①代詞（他／它）；②結構助詞（的）；③取消句子獨立性（用於主謂之間）；④賓語前置標誌。'],
+      ['文言常見虛詞：其', '常見用法：①代詞（他／他的／其中）；②語氣副詞，表揣測（大概）、反問（難道）或祈使（還是）。'],
+      ['文言常見虛詞：以', '常見用法：①介詞（用／憑藉／因為）；②連詞（來／因而，表目的或因果）；③動詞（認為，如「以為」）。'],
+      ['閱讀理解「結構作用」', '開頭：開門見山／懸念／總領全文；中間：承上啟下／伏筆／轉折；結尾：總結全文／首尾呼應／深化主旨。'],
+      ['比較閱讀題作答步驟', '先「點明異同」（兩篇觀點相同／相反），再「分別引述」兩文文本證據，最後「歸納比較」。'],
+      ['考場時間分配（卷二）', '建議 10 分鐘審題與擬大綱、65 分鐘寫作、15 分鐘檢查錯別字與標點，切忌虎頭蛇尾。']
+    ];
+
+    // 12 篇指定文言範文重點句語譯與註釋
+    const TRANSLATIONS = [
+      { title:'論仁、論孝、論君子', quote:'克己復禮為仁。一日克己復禮，天下歸仁焉。', text:'顏淵問仁。子曰：「克己復禮為仁。一日克己復禮，天下歸仁焉。為仁由己，而由人乎哉？」顏淵曰：「請問其目。」子曰：「非禮勿視，非禮勿聽，非禮勿言，非禮勿動。」', trans:'克制自己的私慾，使言行合乎禮節，就是仁。只要有一天能克制私慾、回復禮節，天下人就會稱許你是仁人。', note:'「克」：克制；「歸」：稱許／歸順。' },
+      { title:'魚我所欲也', quote:'萬鍾則不辯禮義而受之，萬鍾於我何加焉！', text:'魚，我所欲也，熊掌，亦我所欲也；二者不可得兼，舍魚而取熊掌者也。生，亦我所欲也，義，亦我所欲也；二者不可得兼，舍生而取義者也。萬鍾則不辯禮義而受之，萬鍾於我何加焉！', trans:'如果對於高官厚祿不分辨是否合乎禮義就接受它，這優厚的俸祿對我有甚麼益處呢！', note:'「萬鍾」：優厚俸祿；「辯」通「辨」，分辨；「何加」：有甚麼益處。' },
+      { title:'逍遙遊（節錄）', quote:'夫子固拙於用大矣。', text:'惠子謂莊子曰：「魏王貽我大瓠之種，我樹之成而實五石。以盛水漿，其堅不能自舉也。剖之以為瓢，則瓠落無所容。非不呺然大也，吾為其無用而掊之。」莊子曰：「夫子固拙於用大矣。」', trans:'先生你實在是不善於使用大的東西啊。', note:'「固」：本來／實在；「拙」：笨拙／不善於。' },
+      { title:'勸學（節錄）', quote:'君子生非異也，善假於物也。', text:'吾嘗終日而思矣，不如須臾之所學也；吾嘗跂而望矣，不如登高之博見也。登高而招，臂非加長也，而見者遠；順風而呼，聲非加疾也，而聞者彰。假輿馬者，非利足也，而致千里；假舟楫者，非能水也，而絕江河。君子生非異也，善假於物也。', trans:'君子的本性與一般人沒有分別，只是善於借助外物罷了。', note:'「生」通「性」，天性／本性；「假」：借助。' },
+      { title:'廉頗藺相如列傳', quote:'臣所以去親戚而事君者，徒慕君之高義也。', text:'廉頗曰：「我為趙將，有攻城野戰之大功，而藺相如徒以口舌為勞，而位居我上。且相如素賤人，吾羞，不忍為之下！」相如曰：「夫以秦王之威，而相如廷叱之，辱其群臣。相如雖駑，獨畏廉將軍哉？顧吾念之，彊秦之所以不敢加兵於趙者，徒以吾兩人在也。」', trans:'我之所以離開父母兄弟來事奉您，只是仰慕您的高尚品德啊。', note:'「去」：離開；「徒」：只／僅僅。' },
+      { title:'出師表', quote:'誠宜開張聖聽，以光先帝遺德，恢弘志士之氣。', text:'先帝創業未半而中道崩殂，今天下三分，益州疲弊，此誠危急存亡之秋也。然侍衛之臣不懈於內，忠志之士忘身於外者，蓋追先帝之殊遇，欲報之於陛下也。誠宜開張聖聽，以光先帝遺德，恢弘志士之氣，不宜妄自菲薄，引喻失義，以塞忠諫之路也。', trans:'確實應該廣泛聽取各方意見，來發揚光大先帝留下的美德，激發志士的勇氣。', note:'「開張聖聽」：廣開言路；「光」：發揚光大；「恢弘」：擴展／振作。' },
+      { title:'師說', quote:'無貴無賤，無長無少，道之所存，師之所存也。', text:'古之學者必有師。師者，所以傳道受業解惑也。人非生而知之者，孰能無惑？惑而不從師，其為惑也，終不解矣。生乎吾前，其聞道也固先乎吾，吾從而師之；生乎吾後，其聞道也亦先乎吾，吾從而師之。吾師道也，夫庸知其年之先後生於吾乎？是故無貴無賤，無長無少，道之所存，師之所存也。', trans:'無論地位高下、年紀長幼，道理存在的地方，就是老師存在的地方。', note:'「無」：無論；「道」：儒家道理。' },
+      { title:'始得西山宴遊記', quote:'心凝形釋，與萬化冥合。', text:'自余為僇人，居是州，恒惴慄。其隙也，則施施而行，漫漫而遊。……引觴滿酌，頹然就醉，不知日之入。蒼然暮色，自遠而至，至無所見，而猶不欲歸。心凝形釋，與萬化冥合。然後知吾嚮之未始遊，遊於是乎始。', trans:'精神凝聚，形體得到解放，與自然萬物暗中融合為一體。', note:'「凝」：凝聚；「釋」：解放；「冥合」：暗中融合。' },
+      { title:'岳陽樓記', quote:'微斯人，吾誰與歸？', text:'嗟夫！予嘗求古仁人之心，或異二者之為，何哉？不以物喜，不以己悲；居廟堂之高則憂其民；處江湖之遠則憂其君。是進亦憂，退亦憂。然則何時而樂耶？其必曰「先天下之憂而憂，後天下之樂而樂」乎。噫！微斯人，吾誰與歸？', trans:'如果沒有這種人（古仁人），我跟誰同道呢？', note:'「微」：如果沒有；「歸」：歸依／同道。倒裝句，應為「吾與誰歸」。' },
+      { title:'六國論', quote:'暴霜露，斬荊棘，以有尺寸之地。', text:'六國破滅，非兵不利，戰不善，弊在賂秦。賂秦而力虧，破滅之道也。……思厥先祖父，暴霜露，斬荊棘，以有尺寸之地。子孫視之不甚惜，舉以予人，如棄草芥。今日割五城，明日割十城，然後得一夕安寢。起視四境，而秦兵又至矣。', trans:'冒著霜露，斬除荊棘，才得以擁有那一點點的土地。', note:'「暴」：冒著／暴露；「尺寸」：形容極小。' },
+      { title:'唐詩三首《登樓》', quote:'花近高樓傷客心，萬方多難此登臨。', text:'花近高樓傷客心，萬方多難此登臨。錦江春色來天地，玉壘浮雲變古今。北極朝廷終不改，西山寇盜莫相侵。可憐後主還祠廟，日暮聊為梁甫吟。', trans:'繁花開在高樓附近，反而使作客他鄉的我內心傷痛；全國各地災難重重，我卻在此時登上高樓遠眺。', note:'「以樂景寫哀情」：以繁花反襯憂國之愁。' },
+      { title:'詞三首《青玉案》', quote:'眾裡尋他千百度，驀然回首，那人卻在，燈火闌珊處。', text:'東風夜放花千樹，更吹落、星如雨。寶馬雕車香滿路。鳳簫聲動，玉壺光轉，一夜魚龍舞。蛾兒雪柳黃金縷，笑語盈盈暗香去。眾裡尋他千百度，驀然回首，那人卻在，燈火闌珊處。', trans:'在人群中尋找他千百次，猛然回頭，那人卻正站在燈光稀疏零落的地方。', note:'「驀然」：突然／猛然；「闌珊」：稀疏／零落。' }
+    ];
+
+    const YEARS = Array.from({ length: 15 }, (_, i) => 2026 - i);
+    const STORE_KEY = 'hkdse_chinese_personal_v1';
+
+    const S = {
+      view: 'overview',
+      apiKey: '',
+      dark: false,
+      chat: [{ role: 'ai', text: '你好！這是你的自用版中文科 AI 小助手，無次數限制，隨時問 12 篇範文、審題或寫作技巧！' }],
+      uploadedName: '',
+      uploadedFile: null,
+      mockAns: {},
+      mockDone: false,
+      doneClassics: {},
+      doneYears: {}
+    };
+
+    function loadS() {
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (!raw) return;
+        const p = JSON.parse(raw);
+        Object.assign(S, {
+          apiKey: p.apiKey || '',
+          dark: Boolean(p.dark),
+          doneClassics: p.doneClassics && typeof p.doneClassics === 'object' ? p.doneClassics : {},
+          doneYears: p.doneYears && typeof p.doneYears === 'object' ? p.doneYears : {}
+        });
+        document.documentElement.classList.toggle('dark', S.dark);
+      } catch (_) {}
+    }
+
+    function saveS() {
+      try {
+        localStorage.setItem(STORE_KEY, JSON.stringify({
+          apiKey: S.apiKey,
+          dark: S.dark,
+          doneClassics: S.doneClassics,
+          doneYears: S.doneYears
+        }));
+      } catch (_) {}
+    }
+
+    function fileToB64(file) {
+      return new Promise((res, rej) => {
+        const r = new FileReader();
+        r.onload = () => res(String(r.result || '').split(',')[1] || '');
+        r.onerror = rej;
+        r.readAsDataURL(file);
+      });
+    }
+
+    function toast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(t._id);
+      t._id = setTimeout(() => t.classList.add('hidden'), 2200);
+    }
+
+    function go(v) { S.view = v; render(); }
+    function esc(x) { return String(x).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+    function render() {
+      document.getElementById('themeBtn').textContent = S.dark ? '☀️ 淺色' : '🌙 深色';
+      document.querySelectorAll('.nav').forEach(b => {
+        b.className = 'nav w-full text-left px-3 py-2 rounded-xl text-sm ' + (b.dataset.v === S.view ? 'bg-rose-600 text-white font-semibold' : 'hover:bg-slate-100 dark:hover:bg-slate-800');
+      });
+      const app = document.getElementById('app');
+
+      if (S.view === 'overview') {
+        const doneC = Object.values(S.doneClassics || {}).filter(Boolean).length;
+        const doneY = Object.values(S.doneYears || {}).filter(Boolean).length;
+        app.innerHTML = `<div class="rounded-3xl bg-gradient-to-r from-stone-900 via-rose-950 to-emerald-950 text-white p-7 space-y-3">
+          <div class="text-xs font-mono text-emerald-300">HKDSE CHINESE STUDIO · 自用無限制完全版</div>
+          <h1 class="text-3xl font-bold">中國語文科 5** 備考工作室</h1>
+          <p class="text-sm text-slate-200">所有功能均已完全開放，無收費牆、無次數限制，資料自動儲存在本機瀏覽器。</p>
+          <div class="flex flex-wrap gap-2 pt-2">
+            <button onclick="go('classics')" class="px-4 py-2 rounded-xl bg-amber-400 text-slate-950 font-semibold text-sm">溫習 12 篇範文</button>
+            <button onclick="go('grader')" class="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-semibold text-sm">AI 作文改卷 (PDF/拍照)</button>
+            <button onclick="go('tutor')" class="px-4 py-2 rounded-xl bg-white/15 text-sm">AI 小助手</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800">
+            <div class="text-xs text-slate-500">12 篇指定範文</div>
+            <div class="text-3xl font-mono font-bold text-rose-600 dark:text-rose-400 mt-1">${doneC} / 12</div>
+          </div>
+          <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800">
+            <div class="text-xs text-slate-500">Past Papers (2012–2026)</div>
+            <div class="text-3xl font-mono font-bold text-emerald-600 dark:text-emerald-400 mt-1">${doneY} / 15</div>
+          </div>
+          <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800">
+            <div class="text-xs text-slate-500">AI 工具狀態</div>
+            <div class="text-lg font-bold text-amber-600 dark:text-amber-300 mt-2">${S.apiKey ? '✓ 已設定 API Key' : '示範模式（可填 Key）'}</div>
+          </div>
+        </div>`;
+      } else if (S.view === 'classics') {
+        app.innerHTML = `<h1 class="text-2xl font-bold">📖 12 篇指定文言範文</h1>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">${CLASSICS_12.map(c => {
+            const done = Boolean(S.doneClassics[c.id]);
+            return `<div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border ${done?'border-emerald-500':'border-slate-200 dark:border-slate-800'} space-y-2">
+              <div class="flex items-center justify-between">
+                <div class="font-bold text-base">《${c.title}》 <span class="text-xs font-normal text-slate-500">${c.author}</span></div>
+                <button data-cid="${c.id}" class="cid-btn text-xs px-2.5 py-1 rounded-lg ${done?'bg-emerald-600 text-white':'bg-slate-100 dark:bg-slate-800'}">${done?'✓ 已熟讀':'標記完成'}</button>
+              </div>
+              <div class="text-xs text-slate-600 dark:text-slate-300"><b>主旨：</b>${c.theme}</div>
+              <div class="text-xs text-rose-600 dark:text-rose-300"><b>必考字詞：</b>${c.keywords}</div>
+              <div class="text-xs text-amber-700 dark:text-amber-300"><b>寫作手法：</b>${c.tech}</div>
+            </div>`;
+          }).join('')}</div>`;
+        document.querySelectorAll('.cid-btn').forEach(b => b.onclick = () => {
+          S.doneClassics[b.dataset.cid] = !S.doneClassics[b.dataset.cid];
+          saveS(); render();
+        });
+      } else if (S.view === 'writing') {
+        app.innerHTML = `<h1 class="text-2xl font-bold">✍️ 寫作與實用文錦囊 (${WRITING_TIPS.length} 則)</h1>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">${WRITING_TIPS.map(([t,b]) => `<div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-1.5">
+            <div class="font-bold text-rose-600 dark:text-rose-400 text-sm">${t}</div>
+            <div class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">${b}</div>
+          </div>`).join('')}</div>`;
+      } else if (S.view === 'trans') {
+        app.innerHTML = `<h1 class="text-2xl font-bold">📜 12 篇範文原文、名句語譯與註釋 (${TRANSLATIONS.length} 則)</h1>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">${TRANSLATIONS.map(item => `<div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2.5">
+            <div class="text-xs font-mono text-rose-600 dark:text-rose-400 font-semibold">《${item.title}》</div>
+            <div class="text-sm text-slate-800 dark:text-slate-100 bg-amber-50 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/40 p-3 rounded-xl leading-relaxed"><b>原文：</b>${item.text}</div>
+            <div class="font-bold text-base leading-relaxed text-rose-700 dark:text-rose-300">「${item.quote}」</div>
+            <div class="text-sm text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 p-3 rounded-xl"><b>語譯：</b>${item.trans}</div>
+            <div class="text-xs text-amber-700 dark:text-amber-300"><b>重點字詞：</b>${item.note}</div>
+          </div>`).join('')}</div>`;
+      } else if (S.view === 'tutor') {
+        app.innerHTML = `<h1 class="text-2xl font-bold">🤖 中文 AI 小助手（無限制）</h1>
+          <div class="flex flex-wrap gap-2 items-center text-xs">
+            <input id="tutorKeyInp" type="password" value="${esc(S.apiKey)}" placeholder="可選：貼上 Gemini API Key（自動存於本機）" class="flex-1 min-w-[220px] px-3 py-2 rounded-xl border bg-white dark:bg-slate-900"/>
+          </div>
+          <div id="chatBox" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-2 max-h-96 overflow-y-auto">${S.chat.map(m => `<div class="p-3 rounded-xl text-sm whitespace-pre-wrap ${m.role==='user'?'bg-rose-600 text-white ml-auto max-w-md':'bg-slate-100 dark:bg-slate-800 max-w-lg'}">${esc(m.text)}</div>`).join('')}</div>
+          <form id="chatForm" class="flex gap-2"><input id="chatInp" class="flex-1 px-3 py-2 rounded-xl border bg-white dark:bg-slate-900 text-sm" placeholder="輸入範文、寫作或審題問題..."/><button class="px-4 py-2 rounded-xl bg-rose-600 text-white text-sm font-semibold">發送</button></form>`;
+        document.getElementById('tutorKeyInp').oninput = e => { S.apiKey = e.target.value.trim(); saveS(); };
+        const box = document.getElementById('chatBox'); if (box) box.scrollTop = box.scrollHeight;
+        document.getElementById('chatForm').onsubmit = async e => {
+          e.preventDefault();
+          const q = document.getElementById('chatInp').value.trim(); if (!q) return;
+          S.chat.push({ role:'user', text:q }, { role:'ai', text:'思考中...' });
+          render();
+          if (!S.apiKey) {
+            S.chat[S.chat.length - 1] = { role:'ai', text:'（示範回覆）按 HKDSE 中文科評分準則：回答閱讀或分析題時，請先引述文本細節，再指出寫作手法及效果，最後扣連作者情感或主題。\n\n如需真實 AI 回覆，請在上方貼上你的 Gemini API Key。' };
+            render();
+            return;
+          }
+          try {
+            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(S.apiKey)}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: `你是 HKDSE 中國語文科 5** 導師，請用繁體中文精簡清晰解答：\n${q}` }] }] })
+            });
+            const data = await res.json();
+            S.chat[S.chat.length - 1] = { role:'ai', text: data?.candidates?.[0]?.content?.parts?.[0]?.text || '未能取得回覆' };
+          } catch (_) {
+            S.chat[S.chat.length - 1] = { role:'ai', text: 'API 呼叫失敗，請檢查 Key 是否正確。' };
+          }
+          render();
+        };
+      } else if (S.view === 'grader') {
+        app.innerHTML = `<h1 class="text-2xl font-bold">🧑‍🏫 AI 作文與實用文改卷（無限制 · PDF / 拍照）</h1>
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 font-semibold">自用完全版：無限改卷</span>
+              <input id="apiKeyInp" type="password" value="${esc(S.apiKey)}" placeholder="可選：貼上 Gemini API Key（自動存於本機）" class="flex-1 min-w-[220px] px-3 py-1.5 rounded-xl border bg-slate-50 dark:bg-slate-800"/>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <label class="px-3 py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold cursor-pointer">📄 上傳作文 PDF / 圖片<input id="fInp" type="file" accept="application/pdf,image/*" class="hidden"/></label>
+              <label class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold cursor-pointer">📷 拍照上傳手寫稿<input id="cInp" type="file" accept="image/*" capture="environment" class="hidden"/></label>
+            </div>
+            <div class="text-xs font-mono text-slate-500">${S.uploadedName ? '已選檔案：'+esc(S.uploadedName) : '尚未選擇檔案'}</div>
+            <textarea id="grText" rows="5" class="w-full p-3 rounded-xl border bg-slate-50 dark:bg-slate-800 text-sm" placeholder="可貼上作文題目與正文段落..."></textarea>
+            <button id="grBtn" class="px-5 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold">開始按 DSE 評分</button>
+            <div id="grOut" class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800 text-sm whitespace-pre-wrap leading-relaxed">等待批改...</div>
+          </div>`;
+        const onF = e => { const f = e.target.files?.[0]; if (f) { S.uploadedFile = f; S.uploadedName = f.name; render(); } };
+        document.getElementById('fInp').onchange = onF;
+        document.getElementById('cInp').onchange = onF;
+        document.getElementById('apiKeyInp').oninput = e => { S.apiKey = e.target.value.trim(); saveS(); };
+        document.getElementById('grBtn').onclick = async () => {
+          const out = document.getElementById('grOut');
+          const txt = document.getElementById('grText').value.trim();
+          if (!S.apiKey) {
+            out.textContent = `【離線示範批改】（${S.uploadedName || '文字作文'}）\n• 估計分數：72 / 100（約 Level 5）\n• 內容／立意：上上品邊緣，建議首段更明確扣緊題目限制詞。\n• 結構／表達：過渡自然，結尾可用具體意象首尾呼應。\n• 5** 升格改寫示範：\n「真正的勇氣並非毫無畏懼，而是明知前路險阻，仍願意為心中堅守的價值踏出第一步。」\n\n（如需真實 AI 批改，請在上方貼上你的 Gemini API Key）`;
+            return;
+          }
+          out.textContent = '正在呼叫 Gemini 按 HKDSE 中文科寫作評分準則批改...';
+          try {
+            const parts = [{ text: `請以 HKDSE 中國語文科評卷員身份批改以下作文或實用文（含內容、表達、結構、標點字體、扣分點及完整 5** 升格改寫）：\n${txt}` }];
+            if (S.uploadedFile) parts.push({ inlineData: { mimeType: S.uploadedFile.type || 'application/pdf', data: await fileToB64(S.uploadedFile) } });
+            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(S.apiKey)}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ contents: [{ role: 'user', parts }] })
+            });
+            const data = await res.json();
+            out.textContent = data?.candidates?.[0]?.content?.parts?.[0]?.text || '未能取得批改結果';
+          } catch (_) {
+            out.textContent = 'API 呼叫失敗，請檢查 Key 是否正確。';
+          }
+        };
+      } else if (S.view === 'papers') {
+        app.innerHTML = `<h1 class="text-2xl font-bold">📚 HKDSE 中文科 Past Papers (2012–2026)</h1>
+          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">${YEARS.map(y => `<button data-y="${y}" class="yr p-4 rounded-2xl border text-center ${S.doneYears[y]?'bg-emerald-500/15 border-emerald-500 font-bold':'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'}">HKDSE ${y}<div class="text-[11px] mt-1">${S.doneYears[y]?'✓ 已完成':'未完成'}</div></button>`).join('')}</div>`;
+        document.querySelectorAll('.yr').forEach(b => b.onclick = () => { S.doneYears[b.dataset.y] = !S.doneYears[b.dataset.y]; saveS(); render(); });
+      } else if (S.view === 'mock') {
+        let score = 0; if (S.mockDone) QUIZ_POOL.forEach((q,i) => { if (S.mockAns[i]===q[2]) score++; });
+        app.innerHTML = `<h1 class="text-2xl font-bold">⏱️ 文言實詞快測</h1>
+          ${S.mockDone?`<div class="p-4 rounded-2xl bg-emerald-500/15 font-bold">得分：${score} / ${QUIZ_POOL.length}</div>`:''}
+          <div class="space-y-3">${QUIZ_POOL.map((q,i) => `<div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border space-y-2"><div class="font-semibold text-sm">${i+1}. ${q[0]}</div><div class="grid grid-cols-2 gap-2">${q[1].map((o,oi)=>`<button data-q="${i}" data-o="${oi}" class="mo px-3 py-2 rounded-xl border text-xs text-left ${S.mockAns[i]===oi?'bg-rose-600 text-white':'border-slate-300 dark:border-slate-700'}">${o}</button>`).join('')}</div></div>`).join('')}</div>
+          <button id="mSub" class="px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold">交卷批改</button>`;
+        document.querySelectorAll('.mo').forEach(b => b.onclick = () => { S.mockAns[+b.dataset.q] = +b.dataset.o; render(); });
+        document.getElementById('mSub').onclick = () => { S.mockDone = true; render(); toast('已完成批改'); };
+      }
+    }
+
+    document.querySelectorAll('.nav').forEach(b => b.onclick = () => go(b.dataset.v));
+    document.getElementById('themeBtn').onclick = () => {
+      S.dark = !S.dark;
+      document.documentElement.classList.toggle('dark', S.dark);
+      saveS();
+      render();
+    };
+    loadS();
+    render();
+  </script>
+</body>
+</html>
